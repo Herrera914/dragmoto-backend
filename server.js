@@ -10,6 +10,8 @@ const connectDB = require('./config/database');
 const runRoutes  = require('./routes/runs');
 const authRoutes = require('./routes/auth');
 const adminRoutes = require('./routes/admin');
+const vivoRoutes  = require('./routes/vivo');
+const Vivo       = require('./lib/vivo');
 const cuentas    = require('./lib/cuentas');
 const { requireAuth, verificarToken, clienteDe } = require('./middleware/auth');
 
@@ -48,8 +50,13 @@ function notificarEstadoMoto(userId) {
         m.conectadaAvisada = ahora;
         console.log(`${ahora ? '📱 Moto conectada' : '📴 Moto desconectada'} (${userId})`);
         io.to(sala(userId)).emit('moto_status', { conectada: ahora });
+        vivo.moto(userId, ahora);
     }
 }
+
+// Quienes miran con un enlace (QR): solo reciben, nunca envían nada
+const vivo = Vivo.crear(io, { motoConectada: (userId) => motoConectada(motoDe(userId)) });
+setInterval(() => vivo.revisar(), 5000);
 setInterval(() => {
     for (const userId of motos.keys()) notificarEstadoMoto(userId);
 }, 5000);
@@ -64,11 +71,14 @@ app.use(express.json({ limit: '3mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use((req, res, next) => {
-    console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+    // el código de un enlace para ver en vivo no queda en los registros
+    const url = req.url.replace(/\/(ver|api\/vivo\/publico)\/[^/?#]+/, '/$1/…');
+    console.log(`[${new Date().toISOString()}] ${req.method} ${url}`);
     next();
 });
 
 app.set('io', io);
+app.set('vivo', vivo);
 // Para el panel de administración: quién tiene la página o la app abierta y qué motos están conectadas
 app.set('enVivo', () => {
     const enLinea = new Set();
@@ -84,6 +94,7 @@ app.set('enVivo', () => {
 app.use('/api/auth', authRoutes);
 app.use('/api/runs', runRoutes);   // exige sesión (ver routes/runs.js)
 app.use('/api/admin', adminRoutes); // solo administradores
+app.use('/api/vivo', vivoRoutes);   // enlaces para ver en vivo (la consulta pública no pide sesión)
 // Foto de perfil de una cuenta (la propia o, para administradores, cualquiera)
 app.get('/api/usuarios/:id/foto', require('./middleware/auth').requireSesion, require('./controllers/fotoController').ver);
 // Última versión de la app (pública: la app avisa si hay una más nueva)
@@ -133,12 +144,14 @@ app.post('/api/telemetry/cdi', requireAuth, (req, res) => {
     }
     const m = motoDe(req.user.id);
     m.lastCdiAt = Date.now();
-    io.to(sala(req.user.id)).emit('cdi_point', {
+    const lectura = {
         rpm:     Math.round(rpm),
         advance: finite(advance, -20, 80) ? advance : null,
         volts:   finite(volts, 0, 30) ? volts : null,
         at:      m.lastCdiAt
-    });
+    };
+    io.to(sala(req.user.id)).emit('cdi_point', lectura);
+    vivo.cdi(req.user.id, lectura);
     res.json({ received: true });
 });
 
@@ -155,6 +168,12 @@ app.get('/api/telemetry/status', requireAuth, (req, res) => {
 // Rutas /api desconocidas: 404 en JSON (no la página)
 app.use('/api', (req, res) => res.status(404).json({ message: 'Ruta no encontrada' }));
 
+// Página para ver en vivo con un enlace (QR): sin cuenta, solo lectura
+app.get('/ver/:token', (req, res) => {
+    res.set('Referrer-Policy', 'no-referrer');   // el código no se filtra a otros sitios
+    res.sendFile(path.join(__dirname, 'public', 'ver.html'));
+});
+
 // Panel de administración (la página revisa el rol; los datos los protege /api/admin)
 app.get('/admin', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'admin.html'));
@@ -170,6 +189,23 @@ app.get('*', (req, res) => {
 // y una cuenta activa con permiso para ese cliente: io({ auth: { token, client: 'app' } })
 io.use(async (socket, next) => {
     const auth = socket.handshake.auth || {};
+    // Espectador con un enlace para ver en vivo: sin cuenta, solo recibe
+    if (auth.ver !== undefined) {
+        try {
+            const r = await vivo.autorizar(auth.ver);
+            if (!r.enlace) {
+                const err = new Error('vivo');
+                err.data = { code: r.code, message: r.message };
+                return next(err);
+            }
+            socket.data.ver = r;
+            return next();
+        } catch (_) {
+            const err = new Error('vivo');
+            err.data = { code: 'error', message: 'No se pudo abrir la transmisión' };
+            return next(err);
+        }
+    }
     const user = verificarToken(auth.token);
     if (!user) return next(new Error('auth'));
     try {
@@ -188,6 +224,10 @@ io.use(async (socket, next) => {
 });
 
 io.on('connection', (socket) => {
+    if (socket.data.ver) {   // espectador: no se registra ningún evento suyo
+        vivo.alConectar(socket, socket.data.ver);
+        return;
+    }
     const userId = socket.data.user.id;
     socket.join(sala(userId));
 
@@ -216,6 +256,7 @@ io.on('connection', (socket) => {
     // ── Puntos GPS en vivo desde la moto (por socket) ──────────────
     socket.on('live_point_from_android', (data) => {
         socket.to(sala(userId)).emit('live_point', data);
+        if (data && typeof data === 'object') vivo.punto(userId, data);
     });
 
     // ── Desconexión ────────────────────────────────────────────────

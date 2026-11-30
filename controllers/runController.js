@@ -55,7 +55,7 @@ const uploadRun = async (req, res) => {
         // Emitir evento solo a las páginas abiertas de este usuario
         const io = req.app.get('io');
         if (io) {
-            io.to(salaDe(req)).emit('run_completed', {
+            const resumen = {
                 id:                saved._id,
                 vehicle_name:      data.vehicle_name,
                 top_speed:         data.top_speed,
@@ -77,7 +77,9 @@ const uploadRun = async (req, res) => {
                 launch_quality:    data.launch_quality,
                 max_rpm:           data.max_rpm ?? null,
                 synced_at:         saved.synced_at
-            });
+            };
+            io.to(salaDe(req)).emit('run_completed', resumen);
+            req.app.get('vivo')?.terminada(req.user.id, resumen);   // quienes miran con el QR
         }
 
         res.status(201).json({
@@ -104,7 +106,7 @@ const livePoint = (req, res) => {
         // Reemite el punto al instante, solo a las páginas de este usuario
         const io = req.app.get('io');
         if (io) {
-            io.to(salaDe(req)).emit('live_point', {
+            const punto = {
                 speed_kmh:   speed_kmh   || 0,
                 acceleration:acceleration || 0,
                 distance:    distance    || 0,
@@ -112,7 +114,9 @@ const livePoint = (req, res) => {
                 session_id:  session_id  || 'unknown',
                 lat:         conPosicion ? la : null,
                 lon:         conPosicion ? lo : null
-            });
+            };
+            io.to(salaDe(req)).emit('live_point', punto);
+            req.app.get('vivo')?.punto(req.user.id, punto);   // quienes miran con el QR (ubicación solo en carrera)
         }
 
         // No se guarda en BD (son datos transitorios de telemetría en vivo)

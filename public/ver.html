@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07080c">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>DragMoto — En vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --bg:#07080c; --s1:#0c0e14; --s2:#11141c; --s3:#171b26; --s4:#1e2331;
+  --line:#222839; --line2:#2e3548;
+  --text:#eef0f6; --muted:#8b91a8; --dim:#5c6278;
+  --red:#ff3b5c; --amber:#ffb020; --orange:#ff7a1a;
+  --green:#19e68c; --blue:#2bb8ff; --yellow:#ffe14d;
+  --r:14px;
+  --f-num:'Orbitron',monospace; --f-txt:'Rajdhani',sans-serif; --f-mono:'Share Tech Mono',monospace;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  min-height:100vh;min-height:100dvh;color:var(--text);font-family:var(--f-txt);font-size:15px;overflow-x:hidden;
+  background:
+    radial-gradient(900px 500px at 10% -10%, rgba(255,59,92,.08), transparent 60%),
+    radial-gradient(700px 400px at 100% 0%, rgba(43,184,255,.06), transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.label{font:700 11px/1 var(--f-txt);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.unit{font:500 12px/1 var(--f-mono);color:var(--muted);letter-spacing:.06em}
+[hidden]{display:none!important}
+
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 16px;
+  background:rgba(7,8,12,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.brand{font:900 16px/1 var(--f-num);letter-spacing:.12em}
+.brand b{color:var(--red)}
+.live{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;background:rgba(255,59,92,.12);
+  border:1px solid rgba(255,59,92,.35);font:700 11px/1 var(--f-txt);letter-spacing:.16em;color:var(--red)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:pulse 1.4s infinite}
+.live.off{color:var(--muted);border-color:var(--line2);background:var(--s2)}
+.live.off i{background:var(--dim);box-shadow:none;animation:none}
+@keyframes pulse{50%{opacity:.25}}
+.left{margin-left:auto;text-align:right}
+.left .num{font-size:15px;font-weight:700}
+.left .label{display:block;margin-bottom:4px;font-size:10px}
+
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:14px}
+@media (min-width:900px){ main{grid-template-columns:1.05fr 1fr;align-items:start} .col-wide{grid-column:1/-1} }
+.card{background:linear-gradient(180deg,var(--s2),var(--s1));border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+
+.who{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.who h1{font:700 22px/1.1 var(--f-txt)}
+.who h1 span{color:var(--muted);font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font:700 13px/1 var(--f-txt);letter-spacing:.04em;
+  background:var(--s3);border:1px solid var(--line2);color:var(--muted)}
+.chip.go{color:#03140b;background:var(--green);border-color:var(--green)}
+.chip.ready{color:var(--amber);border-color:rgba(255,176,32,.45);background:rgba(255,176,32,.08)}
+.chip.done{color:var(--blue);border-color:rgba(43,184,255,.45);background:rgba(43,184,255,.08)}
+
+/* velocímetro */
+.speed{display:grid;place-items:center;position:relative;padding:4px 0 0}
+.speed svg{width:min(340px,86vw);height:auto;display:block}
+.speed .read{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:18px}
+.speed .v{font:700 clamp(56px,17vw,84px)/1 var(--f-num);font-variant-numeric:tabular-nums;transition:color .3s}
+.speed .max{margin-top:8px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.tile{background:var(--s3);border:1px solid var(--line);border-radius:12px;padding:12px}
+.tile .num{display:block;font-size:26px;font-weight:700;margin:8px 0 4px}
+@media (min-width:520px){ .tiles{grid-template-columns:repeat(4,1fr)} }
+
+/* pista */
+.strip{position:relative;height:12px;border-radius:6px;background:var(--s4);margin:28px 4px 26px}
+.strip .fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:6px;background:linear-gradient(90deg,var(--green),var(--amber),var(--red));transition:width .4s}
+.strip .mk{position:absolute;top:-22px;transform:translateX(-50%);font:600 11px/1 var(--f-mono);color:var(--dim);white-space:nowrap}
+.strip .mk::after{content:'';position:absolute;left:50%;top:18px;width:2px;height:16px;background:var(--line2)}
+.strip .mk:last-of-type{transform:translateX(-100%)}
+.strip .mk:last-of-type::after{left:auto;right:0}
+.strip .mk.hit{color:var(--text)}
+.strip .mk.hit::after{background:var(--text)}
+
+.splits{display:grid;gap:6px}
+.split{display:flex;align-items:baseline;justify-content:space-between;padding:10px 12px;border-radius:10px;background:var(--s3);border:1px solid var(--line)}
+.split .k{font:600 15px/1 var(--f-txt)}
+.split .t{font:700 18px/1 var(--f-num);color:var(--dim)}
+.split.est .t{color:var(--text)}
+.split.of .t{color:var(--green)}
+.split .tag{font:500 11px/1 var(--f-mono);color:var(--muted);margin-left:8px}
+.legend{margin-top:10px;color:var(--muted);font-size:13px}
+
+.chart{position:relative;height:180px}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+
+.map{height:300px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.leaflet-container{background:#0c0e14;font:500 12px var(--f-txt)}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.5)}
+.map-empty{height:300px;border-radius:12px;border:1px dashed var(--line2);display:grid;place-items:center;text-align:center;color:var(--muted);padding:20px;line-height:1.4}
+
+.result .big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.result .big .num{font-size:clamp(40px,12vw,58px);font-weight:900;color:var(--red)}
+.result .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+@media (min-width:520px){ .result .grid{grid-template-columns:repeat(3,1fr)} }
+.result .grid div{background:var(--s3);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.result .grid .num{display:block;font-size:20px;font-weight:700;margin-top:6px}
+
+.end{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:rgba(7,8,12,.94)}
+.end .box{max-width:420px;text-align:center}
+.end h2{font:900 22px/1.2 var(--f-num);letter-spacing:.06em;margin:14px 0 10px}
+.end p{color:var(--muted);font-size:16px;line-height:1.45}
+.foot{text-align:center;color:var(--dim);font:500 12px/1.4 var(--f-mono);padding:8px 16px 28px}
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <span class="brand">DRAG<b>MOTO</b></span>
+  <span class="live off" id="live"><i></i><span id="liveTxt">CONECTANDO</span></span>
+  <div class="left" id="quedaBox" hidden>
+    <span class="label">Quedan</span>
+    <span class="num" id="queda">--:--</span>
+  </div>
+</header>
+
+<main id="main">
+  <section class="card col-wide">
+    <div class="who">
+      <h1><span>Viendo a</span> <span id="piloto" style="color:var(--text)">…</span></h1>
+      <span class="chip" id="estado">Conectando…</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="speed" aria-live="off">
+      <svg viewBox="0 0 240 200" aria-hidden="true">
+        <path id="arcBg" fill="none" stroke="#1e2331" stroke-width="14" stroke-linecap="round"/>
+        <path id="arcV" fill="none" stroke="#19e68c" stroke-width="14" stroke-linecap="round"/>
+        <g id="ticks"></g>
+      </svg>
+      <div class="read">
+        <span class="v" id="vel">0</span>
+        <span class="unit">km/h</span>
+        <span class="unit max">máx <b id="vmax" class="num" style="color:var(--orange)">0</b></span>
+      </div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><span class="label">Tiempo</span><span class="num" id="crono" style="color:var(--yellow)">0.00</span><span class="unit">s</span></div>
+      <div class="tile"><span class="label">Distancia</span><span class="num" id="dist" style="color:var(--green)">0</span><span class="unit">m</span></div>
+      <div class="tile"><span class="label">Aceleración</span><span class="num" id="acel" style="color:var(--blue)">0.0</span><span class="unit">m/s²</span></div>
+      <div class="tile"><span class="label">RPM</span><span class="num" id="rpm" style="color:var(--red)">—</span><span class="unit" id="rpmU">sin CDI</span></div>
+    </div>
+    <div class="strip" id="strip" aria-hidden="true">
+      <div class="fill" id="stripFill"></div>
+      <span class="mk" data-m="100" style="left:24.9%">100 m</span>
+      <span class="mk" data-m="201" style="left:50%">⅛</span>
+      <span class="mk" data-m="402" style="left:100%">¼ mi</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="label">Tiempos de la pasada</span></div>
+    <div class="splits" id="splits"></div>
+    <p class="legend">≈ calculado en vivo · <span style="color:var(--green)">verde</span> = oficial de la app al terminar</p>
+  </section>
+
+  <section class="card result col-wide" id="result" hidden>
+    <div class="card-h"><span class="label">Última pasada</span><span class="unit" id="resMoto"></span></div>
+    <div class="big"><span class="num" id="resQ">—</span><span class="unit" id="resQu">s en ¼ milla</span></div>
+    <div class="grid" id="resGrid"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="label">Velocidad</span><span class="unit">km/h · segundos desde la salida</span></div>
+    <div class="chart"><canvas id="chart" role="img" aria-label="Velocidad contra tiempo de la pasada en curso"></canvas></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="label">Recorrido</span><span class="unit" id="mapHint">solo durante la pasada</span></div>
+    <div class="map-empty" id="mapEmpty">La ubicación de la moto solo se muestra mientras corre una pasada.</div>
+    <div class="map" id="map" hidden></div>
+  </section>
+</main>
+<p class="foot">Vista de solo lectura · DragMoto</p>
+
+<div class="end" id="end" hidden>
+  <div class="box">
+    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#8b91a8" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
+    <h2 id="endT">La transmisión terminó</h2>
+    <p id="endP">El piloto cerró esta vista en vivo. Pídele un código nuevo si quieres seguir mirando.</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var token = decodeURIComponent((location.pathname.split('/ver/')[1] || '').split(/[/?#]/)[0]);
+  var RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ── velocímetro: arco de 240° ─────────────────────────────── */
+  var VMAX = 200, CX = 120, CY = 118, R = 92, A0 = 150, SW = 240;
+  function pt(r, deg) { var a = deg * Math.PI / 180; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; }
+  function arc(r, d0, d1) {
+    var p0 = pt(r, d0), p1 = pt(r, d1), big = d1 - d0 > 180 ? 1 : 0;
+    return 'M' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) + ' A' + r + ' ' + r + ' 0 ' + big + ' 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2);
+  }
+  $('arcBg').setAttribute('d', arc(R, A0, A0 + SW));
+  (function () {
+    var h = '';
+    for (var v = 0; v <= VMAX; v += 50) {
+      var d = A0 + SW * v / VMAX, p = pt(R - 24, d);
+      h += '<text x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '" fill="#5c6278" font-size="10" font-family="Share Tech Mono, monospace" text-anchor="middle" dominant-baseline="middle">' + v + '</text>';
+    }
+    $('ticks').innerHTML = h;
+  })();
+  var zona = function (v) { return v < 60 ? '#19e68c' : v < 100 ? '#ffb020' : v < 160 ? '#ff3b5c' : '#ff1744'; };
+  function pintarVel(v) {
+    var f = Math.min(Math.max(v, 0), VMAX) / VMAX;
+    if (f < 0.004) $('arcV').setAttribute('d', '');
+    else $('arcV').setAttribute('d', arc(R, A0, A0 + SW * f));
+    $('arcV').setAttribute('stroke', zona(v));
+    $('vel').textContent = Math.round(v);
+    $('vel').style.color = v > 2 ? zona(v) : 'var(--text)';
+  }
+
+  /* ── estado de la pasada (todo en hora del navegador al recibir) ── */
+  var SPEEDS = [[60, '0 → 60 km/h', 'zero_to_60'], [100, '0 → 100 km/h', 'zero_to_100']];
+  var DISTS = [[100, '100 m', 'hundred_meters'], [201, '⅛ milla · 201 m', 'eighth_mile'], [402, '¼ milla · 402 m', 'quarter_mile']];
+  var fase = 'idle', t0 = 0, x0 = 0, prev = null, vmax = 0, serie = [], marcas = {}, oficial = null;
+  var disp = 0, objetivo = 0, motoOn = false, enCarrera = false;
+
+  function filas() {
+    var h = '';
+    SPEEDS.concat(DISTS).forEach(function (s) {
+      var key = s[2], of = oficial && oficial[key], est = marcas[key];
+      var t = of != null ? Number(of) : est;
+      h += '<div class="split ' + (of != null ? 'of' : est != null ? 'est' : '') + '"><span class="k">' + s[1] + '</span><span><span class="t">' +
+        (t != null ? (of == null ? '≈ ' : '') + t.toFixed(2) + ' s' : '—') + '</span>' + (of != null ? '<span class="tag">oficial</span>' : '') + '</span></div>';
+    });
+    $('splits').innerHTML = h;
+  }
+
+  function estado() {
+    var e = $('estado'), live = $('live');
+    e.className = 'chip';
+    if (fase === 'running') { e.textContent = 'En carrera'; e.classList.add('go'); }
+    else if (fase === 'done') { e.textContent = 'Pasada terminada'; e.classList.add('done'); }
+    else if (motoOn) { e.textContent = 'Lista · esperando la salida'; e.classList.add('ready'); }
+    else e.textContent = 'La moto no está conectada';
+    live.classList.toggle('off', !conectado);
+    $('liveTxt').textContent = conectado ? 'EN VIVO' : 'RECONECTANDO';
+  }
+
+  function nuevaPasada(t, x) {
+    fase = 'running'; t0 = t; x0 = x; vmax = 0; serie = [[0, 0]]; marcas = {}; oficial = null;
+    document.querySelectorAll('.strip .mk').forEach(function (m) { m.classList.remove('hit'); });
+    Mapa.reset(); filas(); estado();
+  }
+
+  function onPunto(d) {
+    var ahora = performance.now() / 1000;
+    var v = Math.max(0, +d.speed_kmh || 0), x = +d.distance || 0, a = +d.acceleration || 0;
+    // arranque: de quieto (< 5) a ≥ 5 km/h
+    if (fase !== 'running' && v >= 5 && (!prev || prev.v < 5)) {
+      // la salida fue entre el punto anterior y este (a ~1 Hz): se estima donde cruzó 0
+      var tl = prev && ahora - prev.t < 3 ? prev.t + (ahora - prev.t) * Math.max(0, prev.v) / Math.max(v, 0.1) : ahora - 0.5;
+      nuevaPasada(tl, prev && ahora - prev.t < 3 ? prev.x : x);
+    }
+    if (fase === 'running') {
+      var rel = x - x0, ts = ahora - t0;
+      if (prev) {
+        var pts = ts, ptsPrev = prev.t - t0, relPrev = prev.x - x0;
+        SPEEDS.forEach(function (s) {
+          if (marcas[s[2]] == null && prev.v < s[0] && v >= s[0]) marcas[s[2]] = ptsPrev + (pts - ptsPrev) * (s[0] - prev.v) / (v - prev.v);
+        });
+        DISTS.forEach(function (s) {
+          if (marcas[s[2]] == null && relPrev < s[0] && rel >= s[0]) marcas[s[2]] = ptsPrev + (pts - ptsPrev) * (s[0] - relPrev) / Math.max(rel - relPrev, 0.01);
+        });
+      }
+      serie.push([ts, v]);
+      if (v > vmax) vmax = v;
+      $('dist').textContent = Math.max(0, Math.round(rel));
+      $('stripFill').style.width = (Math.min(Math.max(rel, 0) / 402, 1) * 100).toFixed(1) + '%';
+      document.querySelectorAll('.strip .mk').forEach(function (m) { if (rel >= +m.dataset.m) m.classList.add('hit'); });
+      $('vmax').textContent = Math.round(vmax);
+      filas(); dibujar();
+    }
+    $('acel').textContent = a.toFixed(1);
+    objetivo = v;
+    if (RM) { disp = v; pintarVel(v); }
+    enCarrera = !!d.en_carrera;
+    prev = { t: ahora, v: v, x: x };
+    // un fallo del mapa nunca debe frenar los datos
+    if (d.lat != null && d.lon != null) { try { Mapa.punto(+d.lat, +d.lon, v); } catch (e) { console.warn('mapa', e); } }
+  }
+
+  function seg(v) { return v != null && isFinite(v) ? Number(v).toFixed(2) : null; }
+  function mostrarResultado(r) {
+    if (!r) return;
+    $('result').hidden = false;
+    $('resMoto').textContent = r.vehicle_name && r.vehicle_name !== 'Default' ? r.vehicle_name : '';
+    var q = seg(r.quarter_mile);
+    $('resQ').textContent = q || (r.top_speed != null ? Math.round(r.top_speed) : '—');
+    $('resQu').textContent = q ? 's en ¼ milla' + (r.trap_speed_quarter ? ' · ' + Math.round(r.trap_speed_quarter) + ' km/h' : '') : 'km/h máx.';
+    var celdas = [
+      ['Vel. máxima', r.top_speed != null ? Math.round(r.top_speed) + ' km/h' : null],
+      ['0 → 60', seg(r.zero_to_60) && seg(r.zero_to_60) + ' s'],
+      ['0 → 100', seg(r.zero_to_100) && seg(r.zero_to_100) + ' s'],
+      ['100 m', seg(r.hundred_meters) && seg(r.hundred_meters) + ' s'],
+      ['⅛ milla', seg(r.eighth_mile) && seg(r.eighth_mile) + ' s'],
+      ['RPM máx.', r.max_rpm ? Math.round(r.max_rpm).toLocaleString('es-CO') : null],
+      ['Salida', r.launch_quality || null]
+    ].filter(function (c) { return c[1]; });
+    var g = $('resGrid'); g.innerHTML = '';
+    celdas.forEach(function (c) {
+      var d = document.createElement('div'), l = document.createElement('span'), n = document.createElement('span');
+      l.className = 'label'; l.textContent = c[0]; n.className = 'num'; n.textContent = c[1];
+      d.appendChild(l); d.appendChild(n); g.appendChild(d);
+    });
+  }
+
+  function onResultado(r) {
+    oficial = r || {};
+    if (fase === 'running') fase = 'done';
+    if (r && r.top_speed > vmax) { vmax = r.top_speed; $('vmax').textContent = Math.round(vmax); }
+    if (r && r.quarter_mile) $('crono').textContent = Number(r.quarter_mile).toFixed(2);
+    mostrarResultado(r); filas(); estado();
+    try { Mapa.terminar(); } catch (e) { console.warn('mapa', e); }
+  }
+
+  /* ── gráfica de velocidad ─────────────────────────────────── */
+  var cv = $('chart'), ctx = cv.getContext('2d');
+  function dibujar() {
+    var dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    var L = 34, B = 20, T = 8, Rr = 8;
+    var tMax = Math.max(10, serie.length ? serie[serie.length - 1][0] : 0), vM = Math.max(100, Math.ceil(vmax * 1.15 / 20) * 20);
+    var X = function (t) { return L + (w - L - Rr) * t / tMax; }, Y = function (v) { return h - B - (h - B - T) * v / vM; };
+    ctx.font = '11px "Share Tech Mono", monospace'; ctx.fillStyle = '#5c6278'; ctx.strokeStyle = '#1e2331'; ctx.lineWidth = 1;
+    for (var v = 0; v <= vM; v += vM > 160 ? 50 : 20) {
+      ctx.beginPath(); ctx.moveTo(L, Y(v) + .5); ctx.lineTo(w - Rr, Y(v) + .5); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(v, L - 6, Y(v));
+    }
+    var paso = tMax > 40 ? 10 : 5;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (var t = 0; t <= tMax; t += paso) ctx.fillText(t + 's', X(t), h - B + 5);
+    if (serie.length < 2) return;
+    var g = ctx.createLinearGradient(0, Y(vM), 0, Y(0));
+    g.addColorStop(0, 'rgba(255,59,92,.35)'); g.addColorStop(1, 'rgba(25,230,140,.02)');
+    ctx.beginPath(); ctx.moveTo(X(serie[0][0]), Y(0));
+    serie.forEach(function (p) { ctx.lineTo(X(p[0]), Y(p[1])); });
+    ctx.lineTo(X(serie[serie.length - 1][0]), Y(0)); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+    ctx.beginPath();
+    serie.forEach(function (p, i) { i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1])); });
+    ctx.strokeStyle = '#ff3b5c'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+  window.addEventListener('resize', dibujar);
+
+  /* ── mapa: solo con posiciones de la pasada, coloreado por velocidad ── */
+  var Mapa = (function () {
+    var map = null, capa = null, moto = null, ult = null, pts = 0;
+    function crear() {
+      if (map || typeof L === 'undefined') return !!map;
+      $('map').hidden = false; $('mapEmpty').hidden = true;
+      map = L.map('map', { zoomControl: true, attributionControl: true });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+      capa = L.layerGroup().addTo(map);
+      return true;
+    }
+    return {
+      punto: function (lat, lon, v) {
+        if (!isFinite(lat) || !isFinite(lon) || (lat === 0 && lon === 0)) return;
+        if (!crear()) return;
+        var p = [lat, lon];
+        // Leaflet necesita una vista antes de dibujar líneas
+        if (!pts) map.setView(p, 17, { animate: false });
+        if (ult) L.polyline([ult, p], { color: zona(v), weight: 5, opacity: .95 }).addTo(capa);
+        else L.circleMarker(p, { radius: 6, color: '#19e68c', fillColor: '#19e68c', fillOpacity: 1, weight: 2 }).bindTooltip('Salida').addTo(capa);
+        if (!moto) moto = L.circleMarker(p, { radius: 8, color: '#fff', weight: 2, fillColor: '#ff7a1a', fillOpacity: 1 }).addTo(map);
+        moto.setLatLng(p);
+        if (pts) map.setView(p, map.getZoom(), { animate: !RM });
+        ult = p; pts++;
+        $('mapHint').textContent = 'siguiendo la moto';
+      },
+      terminar: function () {
+        if (!map || !ult) return;
+        L.circleMarker(ult, { radius: 6, color: '#ff3b5c', fillColor: '#ff3b5c', fillOpacity: 1, weight: 2 }).bindTooltip('Final').addTo(capa);
+        var b = [];
+        capa.eachLayer(function (l) { if (l.getLatLngs) b = b.concat(l.getLatLngs()); });
+        if (b.length > 1) map.fitBounds(L.latLngBounds(b), { padding: [24, 24] });
+        if (moto) { moto.remove(); moto = null; }
+        $('mapHint').textContent = 'recorrido de la pasada';
+      },
+      reset: function () {
+        if (capa) capa.clearLayers();
+        if (moto) { moto.remove(); moto = null; }
+        ult = null; pts = 0;
+        if (map) $('mapHint').textContent = 'solo durante la pasada';
+      }
+    };
+  })();
+
+  /* ── animación del velocímetro y cronómetro ───────────────── */
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min((now - last) / 1000, .1); last = now;
+    if (!RM) { disp += (objetivo - disp) * (1 - Math.exp(-dt * 4.5)); pintarVel(disp); }
+    if (fase === 'running') {
+      $('crono').textContent = Math.max(0, now / 1000 - t0).toFixed(2);
+      // sin puntos por 20 s: la pasada se da por terminada sin resultado oficial
+      if (prev && now / 1000 - prev.t > 20) { fase = 'done'; estado(); objetivo = 0; }
+    }
+    actualizarQueda();
+    requestAnimationFrame(frame);
+  }
+
+  /* ── tiempo restante ──────────────────────────────────────── */
+  var expira = 0, desfase = 0, conectado = false, terminado = false;
+  function actualizarQueda() {
+    if (!expira) return;
+    var ms = expira - (Date.now() + desfase);
+    if (ms <= 0) { $('queda').textContent = '0:00'; return; }
+    var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+    $('queda').textContent = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0');
+  }
+
+  function fin(titulo, texto) {
+    terminado = true;
+    $('endT').textContent = titulo; $('endP').textContent = texto;
+    $('end').hidden = false;
+    conectado = false; estado();
+    if (sock) sock.close();
+    soltarPantalla();
+  }
+
+  /* ── mantener la pantalla encendida mientras se mira ──────── */
+  var wake = null;
+  function pedirPantalla() {
+    if (!('wakeLock' in navigator) || terminado || document.visibilityState !== 'visible') return;
+    navigator.wakeLock.request('screen').then(function (w) { wake = w; }).catch(function () {});
+  }
+  function soltarPantalla() { if (wake) { wake.release().catch(function () {}); wake = null; } }
+  document.addEventListener('visibilitychange', pedirPantalla);
+  document.addEventListener('click', pedirPantalla, { once: true });
+
+  /* ── conexión ─────────────────────────────────────────────── */
+  var sock = null;
+  function conectar() {
+    sock = io({ auth: { ver: token }, transports: ['websocket', 'polling'] });
+    sock.on('connect', function () { conectado = true; estado(); });
+    sock.on('disconnect', function (why) {
+      conectado = false; estado();
+      if (why === 'io server disconnect' && !terminado) fin('La transmisión terminó', 'El piloto cerró esta vista en vivo. Pídele un código nuevo si quieres seguir mirando.');
+    });
+    sock.on('connect_error', function (e) {
+      var code = e && e.data && e.data.code;
+      if (code === 'vencido' || code === 'no_existe') fin(code === 'vencido' ? 'La transmisión terminó' : 'Enlace no válido', e.data.message);
+    });
+    sock.on('vivo_info', function (d) {
+      $('piloto').textContent = d.piloto || 'Piloto';
+      document.title = 'DragMoto — ' + (d.piloto || 'En vivo');
+      expira = new Date(d.expira_en).getTime(); $('quedaBox').hidden = false;
+      motoOn = !!d.moto_conectada;
+      if (d.resultado && fase === 'idle') { oficial = d.resultado; mostrarResultado(d.resultado); filas(); }
+      estado();
+    });
+    sock.on('vivo_tiempo', function (d) { expira = new Date(d.expira_en).getTime(); actualizarQueda(); });
+    sock.on('vivo_fin', function (d) {
+      fin('La transmisión terminó', d && d.motivo === 'vencida'
+        ? 'Se acabó el tiempo de esta vista en vivo. Pídele al piloto un código nuevo.'
+        : 'El piloto cerró esta vista en vivo. Pídele un código nuevo si quieres seguir mirando.');
+    });
+    sock.on('moto_status', function (d) { motoOn = !!(d && d.conectada); estado(); });
+    sock.on('live_point', onPunto);
+    sock.on('run_completed', onResultado);
+    sock.on('cdi_point', function (d) {
+      $('rpm').textContent = Math.round(+d.rpm || 0).toLocaleString('es-CO'); $('rpmU').textContent = 'rpm';
+      clearTimeout(cdiT); cdiT = setTimeout(function () { $('rpm').textContent = '—'; $('rpmU').textContent = 'sin señal'; }, 3000);
+    });
+  }
+  var cdiT = null;
+
+  filas(); estado(); pintarVel(0); dibujar(); requestAnimationFrame(frame);
+
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) { fin('Enlace no válido', 'Revisa que hayas escaneado el código completo.'); return; }
+  fetch('/api/vivo/publico/' + encodeURIComponent(token), { cache: 'no-store' }).then(function (r) {
+    var fecha = r.headers.get('Date');
+    if (fecha) desfase = new Date(fecha).getTime() - Date.now();
+    return r.json().then(function (j) { return { s: r.status, j: j }; });
+  }).then(function (r) {
+    if (r.s === 404) return fin(r.j.code === 'vencido' ? 'La transmisión terminó' : 'Enlace no válido', r.j.message);
+    if (r.j && r.j.piloto) $('piloto').textContent = r.j.piloto;
+    conectar(); pedirPantalla();
+  }).catch(function () { conectar(); });
+})();
+</script>
+</body>
+</html>

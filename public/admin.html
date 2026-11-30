@@ -77,6 +77,16 @@ h2{font:900 13px var(--f-num);letter-spacing:.16em;color:var(--muted);margin-bot
 .sw[aria-checked="true"] i{background:rgba(25,230,140,.35)}
 .sw[aria-checked="true"] i::after{transform:translateX(11px);background:var(--green)}
 .sw:disabled{opacity:.45;cursor:not-allowed}
+.streams{display:flex;flex-direction:column;gap:8px}
+.st{display:grid;grid-template-columns:minmax(0,1.4fr) auto auto;gap:10px 16px;align-items:center;padding:12px 16px;border-radius:var(--r);border:1px solid rgba(255,59,92,.35);background:var(--s1)}
+.st .n{font:700 16px var(--f-txt);overflow-wrap:anywhere}
+.st .e{color:var(--muted);font:500 13px var(--f-mono);overflow-wrap:anywhere}
+.st .t{text-align:right}
+.st .t b{display:block;font:900 20px var(--f-num);font-variant-numeric:tabular-nums}
+.st .t span{color:var(--muted);font:500 13px var(--f-txt)}
+.st .acts{grid-column:auto;border-top:0;padding-top:0;justify-content:flex-end}
+.dot-live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);margin-right:6px;vertical-align:middle}
+@media (max-width:760px){ .st{grid-template-columns:minmax(0,1fr) auto} .st .acts{grid-column:1/-1;justify-content:flex-start} }
 .empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line2);border-radius:var(--r)}
 .log{border:1px solid var(--line);border-radius:var(--r);background:var(--s1);overflow:hidden}
 .log li{list-style:none;display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);font:500 14px var(--f-txt)}
@@ -130,6 +140,11 @@ h2{font:900 13px var(--f-num);letter-spacing:.16em;color:var(--muted);margin-bot
     <div class="kpis" id="kpis"></div>
   </section>
 
+  <section aria-labelledby="hVivo">
+    <h2 id="hVivo">EN VIVO AHORA</h2>
+    <div class="streams" id="streams"></div>
+  </section>
+
   <section aria-labelledby="hUsr">
     <h2 id="hUsr">CUENTAS</h2>
     <div class="tools">
@@ -177,7 +192,7 @@ h2{font:900 13px var(--f-num);letter-spacing:.16em;color:var(--muted);margin-bot
   var token = null;
   try { token = localStorage.getItem('dm_token'); } catch (_) {}
   var $ = function(id) { return document.getElementById(id); };
-  var datos = { usuarios: [], resumen: null, actividad: [] };
+  var datos = { usuarios: [], resumen: null, actividad: [], vivo: [] };
 
   function api(method, url, body) {
     var h = { 'X-DragMoto-Client': 'web' };
@@ -377,6 +392,55 @@ h2{font:900 13px var(--f-num);letter-spacing:.16em;color:var(--muted);margin-bot
     ]);
   }
 
+  /* ── transmisiones en vivo (QR): el admin da o quita tiempo, o las corta ── */
+  function reloj(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0');
+  }
+  function tiempoVivo(t, minutos) {
+    return api('PATCH', '/api/admin/vivo/' + t.id, { minutos: minutos })
+      .then(function(d) { toast(d.enlace ? (minutos > 0 ? '+' : '') + minutos + ' min para ' + (t.usuario.name || t.usuario.email) : 'Transmisión terminada'); cargar(); })
+      .catch(function(e) { toast(e.message, true); cargar(); });
+  }
+  function vivo() {
+    var box = $('streams'); box.textContent = '';
+    if (!datos.vivo.length) { box.appendChild(el('div', { class: 'empty', text: 'Nadie está compartiendo su moto en vivo ahora.' })); return; }
+    datos.vivo.forEach(function(t) {
+      var quien = t.usuario.name || t.usuario.email.split('@')[0];
+      var menos = el('button', { class: 'btn', type: 'button', text: '−15 MIN', onclick: function() {
+        if (new Date(t.expira_en) - Date.now() <= 15 * 60000) {
+          confirmar('¿Terminar la transmisión?', 'Le quedan menos de 15 minutos a la transmisión de ' + quien + ': quitarlos la termina y quienes miran se desconectan.', 'TERMINAR')
+            .then(function(r) { if (r) tiempoVivo(t, -15); });
+        } else tiempoVivo(t, -15);
+      } });
+      box.appendChild(el('article', { class: 'st' }, [
+        el('div', {}, [el('div', { class: 'n' }, [el('span', { class: 'dot-live', 'aria-hidden': 'true' }), quien]), el('div', { class: 'e', text: t.usuario.email })]),
+        el('div', { class: 't' }, [el('b', { 'data-expira': t.expira_en, text: reloj(new Date(t.expira_en) - Date.now()) }),
+          el('span', { text: (t.espectadores === 1 ? '1 mirando' : t.espectadores + ' mirando') })]),
+        el('div', { class: 'acts' }, [
+          menos,
+          el('button', { class: 'btn', type: 'button', text: '+15 MIN', onclick: function() { tiempoVivo(t, 15); } }),
+          el('button', { class: 'btn', type: 'button', text: '+1 HORA', onclick: function() { tiempoVivo(t, 60); } }),
+          el('button', { class: 'btn danger', type: 'button', text: 'CORTAR', onclick: function() {
+            confirmar('¿Cortar la transmisión?', 'Quienes miran la moto de ' + quien + ' se desconectan al momento y el QR deja de servir.', 'CORTAR')
+              .then(function(r) {
+                if (!r) return;
+                api('DELETE', '/api/admin/vivo/' + t.id).then(function() { toast('Transmisión cortada'); cargar(); })
+                  .catch(function(e) { toast(e.message, true); cargar(); });
+              });
+          } })
+        ])
+      ]));
+    });
+  }
+  setInterval(function() {
+    document.querySelectorAll('#streams [data-expira]').forEach(function(b) {
+      var ms = new Date(b.dataset.expira) - Date.now();
+      b.textContent = reloj(ms);
+      if (ms <= 0) { b.removeAttribute('data-expira'); cargar(); }
+    });
+  }, 1000);
+
   function lista() {
     var q = $('q').value.trim().toLowerCase(), f = $('fEstado').value;
     var orden = { pendiente: 0, activo: 1, bloqueado: 2 };
@@ -388,7 +452,7 @@ h2{font:900 13px var(--f-num);letter-spacing:.16em;color:var(--muted);margin-bot
     us.forEach(function(u) { box.appendChild(fila(u)); });
   }
 
-  var NOMBRES = { registro: 'Registro', sesion: 'Inicio de sesión', aprobada: 'Cuenta aprobada', bloqueada: 'Cuenta bloqueada', cambio: 'Cambio', eliminada: 'Cuenta eliminada', clave: 'Contraseña', version: 'Versión de la app' };
+  var NOMBRES = { 'en vivo': 'En vivo', registro: 'Registro', sesion: 'Inicio de sesión', aprobada: 'Cuenta aprobada', bloqueada: 'Cuenta bloqueada', cambio: 'Cambio', eliminada: 'Cuenta eliminada', clave: 'Contraseña', version: 'Versión de la app' };
   function log() {
     var box = $('log'); box.textContent = '';
     if (!datos.actividad.length) { box.appendChild(el('li', {}, [el('span', { class: 'd', text: 'Sin actividad todavía.' })])); return; }
@@ -402,8 +466,9 @@ h2{font:900 13px var(--f-num);letter-spacing:.16em;color:var(--muted);margin-bot
   }
 
   function cargar() {
-    return Promise.all([api('GET', '/api/admin/resumen'), api('GET', '/api/admin/usuarios'), api('GET', '/api/admin/actividad')])
-      .then(function(r) { datos.resumen = r[0]; datos.usuarios = r[1]; datos.actividad = r[2]; kpis(); lista(); log(); })
+    return Promise.all([api('GET', '/api/admin/resumen'), api('GET', '/api/admin/usuarios'), api('GET', '/api/admin/actividad'),
+                        api('GET', '/api/admin/vivo').catch(function() { return []; })])
+      .then(function(r) { datos.resumen = r[0]; datos.usuarios = r[1]; datos.actividad = r[2]; datos.vivo = r[3]; kpis(); vivo(); lista(); log(); })
       .catch(function(e) { if (e.message !== 'sesión') toast(e.message, true); });
   }
 

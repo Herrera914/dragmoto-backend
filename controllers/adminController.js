@@ -5,6 +5,7 @@ const User      = require('../models/User');
 const Run       = require('../models/Run');
 const Actividad = require('../models/Actividad');
 const cuentas   = require('../lib/cuentas');
+const { terminarDeUsuario } = require('./vivoController');
 
 const dbLista  = () => mongoose.connection.readyState === 1;
 const ACTIVO_MS = 2 * 60 * 1000;   // usó la página o la app en los últimos 2 minutos = en línea
@@ -149,6 +150,7 @@ const actualizar = async (req, res) => {
             const despues = cuentas.normalizar(u.toObject());
             const pierdeAcceso = despues.estado !== 'activo' || !despues.permisos.web || !despues.permisos.app;
             if (pierdeAcceso) desconectar(req, id);   // al reconectar se revisa el permiso de cada cliente
+            if (despues.estado !== 'activo') await terminarDeUsuario(req, id);   // y sus enlaces para ver en vivo
             cuentas.anotar(cambios.includes('aprobada') ? 'aprobada' : cambios.includes('bloqueada') ? 'bloqueada' : 'cambio', {
                 actor: req.user.email, objetivo: u.email, detalle: cambios.join(', ')
             });
@@ -178,6 +180,7 @@ const eliminar = async (req, res) => {
         const borradas = conCarreras ? (await Run.deleteMany({ user_id: id })).deletedCount : 0;
         cuentas.invalidar(id);
         desconectar(req, id);
+        await terminarDeUsuario(req, id);
         cuentas.anotar('eliminada', { actor: req.user.email, objetivo: u.email,
             detalle: conCarreras ? `con ${borradas} carreras` : 'carreras conservadas' });
         res.json({ eliminada: true, carreras_borradas: borradas });

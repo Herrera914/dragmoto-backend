@@ -248,7 +248,7 @@
     }
     canvas.style.touchAction = 'pan-y';
     canvas.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' || e.buttons) { cursorT = tAtClient(e.clientX); dirty = true; } });
-    canvas.addEventListener('pointerdown', function (e) { cursorT = tAtClient(e.clientX); dirty = true; });
+    canvas.addEventListener('pointerdown', function (e) { cursorT = tAtClient(e.clientX); dirty = true; if (opts.onPointer) opts.onPointer(); });
     canvas.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { cursorT = null; dirty = true; } });
     canvas.addEventListener('dblclick', function () { cursorT = null; dirty = true; });
 
@@ -285,6 +285,10 @@
       hasData: function (id) { return data[id].length > 0; },
       lanes: function () { return sel.length; },
       redraw: function () { dirty = true; },
+      /** mueve el cursor a t (reproducción); null lo quita */
+      setCursor: function (t) { cursorT = (t === null || !isFinite(t)) ? null : t; dirty = true; },
+      /** [inicio, fin] del eje de tiempo */
+      range: function () { return tRange(); },
       /** detiene el dibujo (al cerrar la vista) */
       destroy: function () { alive = false; if (ro) ro.disconnect(); else window.removeEventListener('resize', resize); }
     };

@@ -87,7 +87,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 @media (max-width:1000px){.pill-txt-long{display:none}}
 @media (max-width:720px){
   .topbar-in{gap:10px}
-  .brand{order:1} .pills{order:2;gap:6px} .tabs{order:3;width:100%}
+  .brand{order:1} .pills{order:2;gap:6px;flex-wrap:wrap;justify-content:flex-end;min-width:0} .tabs{order:3;width:100%}
+  .pill-user{max-width:100%;flex-wrap:wrap;row-gap:6px}
   .pill-txt-long{display:none}
   .pill{padding:5px 9px;font-size:12px;gap:6px}
   .brand-mark{width:30px;height:30px;font-size:10px} .brand-name{font-size:13px;letter-spacing:.16em}
@@ -371,6 +372,34 @@ td .num{font-size:14px;font-weight:700}
 @media (min-width:900px){.run-tele.con-mapa{grid-template-columns:minmax(260px,34%) minmax(0,1fr)}}
 .run-map{min-height:260px;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:var(--bg)}
 @media (min-width:900px){.run-map{min-height:100%}}
+/* reproducción de la carrera: controles, indicadores y pantalla completa */
+.run-full{display:flex;flex-direction:column;gap:12px}
+.run-full:fullscreen{padding:16px;background:var(--bg);overflow:auto}
+.run-full:fullscreen .run-tele.con-mapa{grid-template-columns:minmax(300px,40%) minmax(0,1fr)}
+.run-full:fullscreen .run-map{min-height:60vh}
+.replay{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--s1)}
+.rp-btn{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line2);color:var(--text);flex:none}
+.rp-btn:hover{border-color:var(--blue)}
+.rp-btn.play{background:var(--green);border-color:var(--green);color:#04170d}
+.rp-btn.play[aria-pressed="true"]{background:var(--amber);border-color:var(--amber)}
+.rp-btn svg{width:16px;height:16px}
+.replay input[type=range]{flex:1 1 160px;min-width:120px;accent-color:var(--red);height:28px}
+.rp-time{font:600 13px var(--f-mono);color:var(--muted);min-width:96px;text-align:center}
+.rp-time b{color:var(--text);font-weight:600}
+.replay select{padding:8px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);color:var(--text);font:600 14px var(--f-txt)}
+.rp-gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.rp-g{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--s1);min-width:0}
+.rp-g .label{font-size:10px}
+.rp-g .num{display:block;font-size:22px;font-weight:700;margin:6px 0 6px;white-space:nowrap}
+.rp-g .bar{height:4px;border-radius:2px;background:var(--s4);overflow:hidden}
+.rp-g .bar i{display:block;height:100%;width:0;background:var(--c,var(--green));transition:width .12s linear}
+.rp-g .mx{display:block;margin-top:6px;font:500 11px var(--f-mono);color:var(--dim)}
+.map-legend{padding:6px 8px;border-radius:8px;background:rgba(7,8,12,.85);border:1px solid var(--line2);font:600 11px var(--f-mono);color:var(--muted);line-height:1}
+.map-legend .grad{display:block;width:120px;height:6px;border-radius:3px;margin:5px 0 4px;background:linear-gradient(90deg,#19e68c 0%,#19e68c 30%,#ffb020 30%,#ffb020 50%,#ff3b5c 50%,#ff3b5c 80%,#ff1744 80%)}
+.map-legend .ticks{display:flex;justify-content:space-between}
+.leaflet-control-layers{background:var(--s1)!important;color:var(--text)!important;border:1px solid var(--line2)!important;border-radius:10px!important}
+.leaflet-control-layers-expanded{padding:8px 12px!important;font:600 13px var(--f-txt)}
+@media (max-width:560px){.rp-time{min-width:0;order:5;flex:1 0 100%;text-align:left}}
 .run-tele .leaflet-container,.live-map .leaflet-container{background:#0c0e14;font:500 12px var(--f-txt)}
 /* ── mapa en vivo (pestaña En vivo) ── */
 .live-map{position:relative;height:240px;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:#0c0e14}
@@ -380,7 +409,8 @@ td .num{font-size:14px;font-weight:700}
 .map-center{position:absolute;right:10px;bottom:10px;z-index:500;padding:7px 11px;border-radius:9px;border:1px solid var(--line2);background:rgba(12,14,20,.92);font:700 10px var(--f-num);letter-spacing:.1em;color:var(--text)}
 .map-center:hover{border-color:var(--blue)}
 .run-note{color:var(--muted);font:500 14px var(--f-txt);text-align:center;padding:10px 0}
-.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.5)}
+/* mapa oscuro (OpenStreetMap invertido); las capas Calles y Satélite van sin filtro */
+.leaflet-container:not(.capa-clara) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.5)}
 
 /* ── modal detalle ────────────────────────────────────────── */
 .modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,4,7,.78);backdrop-filter:blur(6px);animation:fade .25s ease both}
@@ -416,6 +446,29 @@ td .num{font-size:14px;font-weight:700}
 /* ── demo ─────────────────────────────────────────────────── */
 .demo-btn{margin-top:4px;font:700 11px var(--f-num);letter-spacing:.12em;color:var(--blue);padding:8px;border-radius:8px;border:1px dashed rgba(43,184,255,.4)}
 .demo-btn:hover{background:rgba(43,184,255,.06)}
+/* compartir en vivo (QR) */
+.share-live{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:2px;padding:11px 10px;border-radius:10px;border:1px solid var(--line2);
+  font:700 11px var(--f-num);letter-spacing:.12em;color:var(--text);background:var(--s2)}
+.share-live:hover{border-color:var(--blue)}
+.share-live .sl-dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.share-live.on{border-color:rgba(255,59,92,.55);background:rgba(255,59,92,.08)}
+.share-live.on .sl-dot{background:var(--red);box-shadow:0 0 8px var(--red);animation:breathe 1.6s ease-in-out infinite}
+.share-live .sl-sub{font:600 12px var(--f-txt);letter-spacing:.02em;color:var(--muted)}
+.share-card{max-width:400px;max-height:calc(100dvh - 32px);overflow:auto}
+.share-card .qr-box{background:#fff;padding:12px;border-radius:12px;width:max-content;margin:4px auto 12px;line-height:0}
+.share-card .qr-box img,.share-card .qr-box canvas{display:block;width:216px;height:216px}
+.share-url{display:block;width:100%;font:500 13px/1.35 var(--f-mono);color:var(--muted);background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere;text-align:left}
+.share-left{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:16px 0 4px}
+.share-left .num{font:900 30px var(--f-num)}
+.share-meta{text-align:center;color:var(--muted);font:500 14px var(--f-txt);margin:0 0 12px}
+.share-row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.share-row3 button,.share-row2 button{padding:11px 6px;border-radius:10px;border:1px solid var(--line2);font:700 11px var(--f-num);letter-spacing:.08em;color:var(--text)}
+.share-row3 button:hover,.share-row2 button:hover{border-color:var(--blue)}
+.share-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.share-row2 button.danger{color:var(--red);border-color:rgba(255,59,92,.5)}
+.share-row2 button.danger:hover{border-color:var(--red)}
+.share-close{width:100%;padding:11px;border-radius:10px;font:700 11px var(--f-num);letter-spacing:.1em;color:var(--muted);border:1px solid var(--line)}
+.share-card button:disabled{opacity:.5;cursor:wait}
 
 /* ── tamaños por pantalla (al final para ganar a los estilos base) ── */
 /* monitores grandes: todo crece en proporción */
@@ -549,6 +602,37 @@ td .num{font-size:14px;font-weight:700}
   </form>
 </div>
 
+<!-- ══ COMPARTIR EN VIVO (QR) ══ -->
+<div class="auth" id="share" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+  <div class="auth-card share-card">
+    <h2 class="wait-t" id="shareTitle">COMPARTIR EN VIVO</h2>
+    <div id="shareOff">
+      <p class="wait-msg">Crea un código QR para que otros vean tu moto en tiempo real desde su celular, sin cuenta y sin poder tocar nada. Tu ubicación solo se ve durante cada pasada.</p>
+      <button class="btn-go" id="shareCreate" type="button">CREAR CÓDIGO · 1 HORA</button>
+    </div>
+    <div id="shareOn" hidden>
+      <div class="qr-box" id="shareQr" role="img" aria-label="Código QR para ver en vivo"></div>
+      <button type="button" class="share-url" id="shareUrl" title="Copiar el enlace"></button>
+      <div class="share-left"><span class="label">Quedan</span><span class="num" id="shareLeft">--:--</span></div>
+      <p class="share-meta" id="shareMeta"></p>
+      <div class="share-row3">
+        <button type="button" data-min="-15">−15 MIN</button>
+        <button type="button" data-min="15">+15 MIN</button>
+        <button type="button" data-min="60">+1 HORA</button>
+      </div>
+      <div class="share-row2">
+        <button type="button" id="shareSend">ENVIAR ENLACE</button>
+        <button type="button" id="shareNew" title="El QR anterior deja de servir">CÓDIGO NUEVO</button>
+      </div>
+      <div class="share-row2" style="grid-template-columns:1fr">
+        <button type="button" class="danger" id="shareStop">TERMINAR TRANSMISIÓN</button>
+      </div>
+    </div>
+    <div class="auth-err" id="shareErr" role="alert"></div>
+    <button type="button" class="share-close" id="shareClose">CERRAR</button>
+  </div>
+</div>
+
 <!-- ══ CUENTA SIN ACCESO (pendiente, bloqueada o sin permiso para la página) ══ -->
 <div class="auth" id="authWait" role="dialog" aria-labelledby="waitTitle">
   <div class="auth-card">
@@ -639,6 +723,9 @@ td .num{font-size:14px;font-weight:700}
             <span ng-if="prepSt==='error'" ng-cloak>✕ REINTENTAR</span>
           </button>
           <button class="demo-btn" ng-if="demo" ng-click="simular()" ng-cloak>▶ SIMULAR RUN (DEMO)</button>
+          <button class="share-live" id="shareBtn" type="button" onclick="Compartir.abrir()" hidden>
+            <span class="sl-dot" aria-hidden="true"></span><span id="shareBtnTxt">COMPARTIR EN VIVO</span><span class="sl-sub" id="shareBtnSub"></span>
+          </button>
         </div>
       </div>
     </div>
@@ -873,12 +960,25 @@ td .num{font-size:14px;font-weight:700}
 
       <div class="sheet-sec">
         <div class="card-h"><span class="label">Telemetría de la carrera</span>
-          <span class="unit">{{ modalTrace.estado==='cargando' ? 'cargando…' : modalTrace.estado==='ok' ? 'mueve el cursor sobre la gráfica' : '' }}</span></div>
-        <div class="run-tele" ng-class="{'con-mapa': modalTrace.mapa}" ng-show="modalTrace.estado==='ok' || modalTrace.estado==='cargando'">
-          <div class="run-map" id="runMap" ng-show="modalTrace.mapa"></div>
-          <div>
-            <div class="tc-chips" id="runChips" role="group" aria-label="Canales de la gráfica"></div>
-            <div class="chart-wrap tele-wrap" id="runWrap"><canvas id="runCanvas" role="img" aria-label="Telemetría de la carrera contra el tiempo"></canvas></div>
+          <span class="unit">{{ modalTrace.estado==='cargando' ? 'cargando…' : modalTrace.estado==='ok' ? 'dale reproducir o mueve el cursor sobre la gráfica' : '' }}</span></div>
+        <div class="run-full" id="runFull" ng-show="modalTrace.estado==='ok' || modalTrace.estado==='cargando'">
+          <div class="replay" id="runReplay" ng-show="modalTrace.estado==='ok'">
+            <button type="button" class="rp-btn play" id="rpPlay" aria-label="Reproducir la carrera" aria-pressed="false"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path id="rpPlayIco" d="M4 2.5v11l9-5.5z"/></svg></button>
+            <button type="button" class="rp-btn" id="rpStop" aria-label="Volver al inicio"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg></button>
+            <input type="range" id="rpBar" min="0" max="1000" step="1" value="0" aria-label="Momento de la carrera">
+            <span class="rp-time" id="rpTime"><b>0,00</b> / 0,00 s</span>
+            <select id="rpSpeed" aria-label="Velocidad de la reproducción">
+              <option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+            </select>
+            <button type="button" class="rp-btn" id="rpFull" aria-label="Pantalla completa"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+          </div>
+          <div class="rp-gauges" id="runGauges" ng-show="modalTrace.estado==='ok'"></div>
+          <div class="run-tele" ng-class="{'con-mapa': modalTrace.mapa}">
+            <div class="run-map" id="runMap" ng-show="modalTrace.mapa"></div>
+            <div>
+              <div class="tc-chips" id="runChips" role="group" aria-label="Canales de la gráfica"></div>
+              <div class="chart-wrap tele-wrap" id="runWrap"><canvas id="runCanvas" role="img" aria-label="Telemetría de la carrera contra el tiempo"></canvas></div>
+            </div>
           </div>
         </div>
         <p class="run-note" ng-if="modalTrace.estado==='sin'">Esta carrera se subió sin trazado. Las que subas desde ahora con la app traen su gráfica y su mapa.</p>
@@ -928,6 +1028,7 @@ td .num{font-size:14px;font-weight:700}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="telechart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -1236,6 +1337,116 @@ var LiveMap = (function() {
     visible: function() {
       if (!map) { if (pts.length && ensure()) { var q = pts; pts = []; q.forEach(function(p) { LiveMap.point(p[0], p[1]); }); } return; }
       setTimeout(function() { map.invalidateSize(); }, 60);
+    }
+  };
+})();
+
+/* ══ Compartir en vivo: QR de solo lectura que dura 1 hora (fuera de Angular) ══ */
+var Compartir = (function() {
+  var $ = function(id) { return document.getElementById(id); };
+  var enlace = null, desfase = 0, tic = null, sondeo = null, qrDe = null, ocupado = false;
+  function urlDe(e) { return location.origin + e.url; }
+  function pedir(method, body) {
+    var o = { method: method, headers: Auth.headers(body ? { 'Content-Type': 'application/json' } : {}) };
+    if (body) o.body = JSON.stringify(body);
+    return fetch('/api/vivo', o).then(function(r) {
+      var f = r.headers.get('Date'); if (f) desfase = new Date(f).getTime() - Date.now();
+      return r.json().catch(function() { return {}; }).then(function(j) {
+        if (!r.ok) throw new Error(j.message || 'No se pudo completar');
+        return j;
+      });
+    });
+  }
+  function restante() { return enlace ? new Date(enlace.expira_en).getTime() - (Date.now() + desfase) : 0; }
+  function reloj(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0');
+  }
+  function mirando(n) { return n === 1 ? '1 persona mirando' : n + ' personas mirando'; }
+  function pintar() {
+    var on = !!enlace && restante() > 0;
+    if (enlace && !on) enlace = null;
+    var b = $('shareBtn');
+    b.hidden = false;
+    b.classList.toggle('on', on);
+    $('shareBtnTxt').textContent = on ? 'EN VIVO' : 'COMPARTIR EN VIVO';
+    $('shareBtnSub').textContent = on ? reloj(restante()) + (enlace.espectadores ? ' · ' + mirando(enlace.espectadores) : '') : '';
+    $('shareOff').hidden = on; $('shareOn').hidden = !on;
+    if (!on) return;
+    $('shareLeft').textContent = reloj(restante());
+    $('shareMeta').textContent = mirando(enlace.espectadores || 0) + ' · vence a las ' +
+      new Date(new Date(enlace.expira_en).getTime() - desfase).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+    if (!$('shareUrl').dataset.aviso) $('shareUrl').textContent = urlDe(enlace);
+    if (qrDe !== enlace.token) {
+      var box = $('shareQr'); box.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(box, { text: urlDe(enlace), width: 216, height: 216, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+        box.removeAttribute('title');   // la librería pone el enlace como título
+      } else box.textContent = 'No se pudo dibujar el QR: usa "Enviar enlace".';
+      qrDe = enlace.token;
+    }
+  }
+  function aplicar(j) { enlace = j.enlace || null; $('shareErr').textContent = ''; pintar(); }
+  function error(e) { $('shareErr').textContent = e.message === 'Failed to fetch' ? 'Sin conexión con el servidor' : e.message; }
+  function accion(method, body) {
+    if (ocupado) return;
+    ocupado = true;
+    var btns = document.querySelectorAll('#share button:not(#shareClose)');
+    btns.forEach(function(x) { x.disabled = true; });
+    pedir(method, body).then(aplicar).catch(error).then(function() {
+      ocupado = false; btns.forEach(function(x) { x.disabled = false; });
+    });
+  }
+  function refrescar() { return pedir('GET').then(aplicar).catch(function() {}); }
+  function cerrar() { $('share').classList.remove('show'); clearInterval(sondeo); sondeo = null; }
+  /* segundo toque para confirmar, sin diálogos del navegador */
+  function confirmar(btn, texto, fn) {
+    if (btn.dataset.armado) { delete btn.dataset.armado; btn.textContent = btn.dataset.txt; fn(); return; }
+    btn.dataset.txt = btn.textContent; btn.dataset.armado = '1'; btn.textContent = texto;
+    setTimeout(function() { if (btn.dataset.armado) { delete btn.dataset.armado; btn.textContent = btn.dataset.txt; } }, 4000);
+  }
+  return {
+    init: function() {
+      $('shareCreate').onclick = function() { accion('POST', {}); };
+      document.querySelectorAll('#share [data-min]').forEach(function(x) {
+        x.onclick = function() {
+          var m = +x.dataset.min;
+          if (m < 0 && restante() <= -m * 60000) return confirmar(x, '¿TERMINAR?', function() { accion('PATCH', { minutos: m }); });
+          accion('PATCH', { minutos: m });
+        };
+      });
+      $('shareStop').onclick = function() { confirmar(this, 'TOCA OTRA VEZ PARA TERMINAR', function() { accion('DELETE'); }); };
+      $('shareNew').onclick = function() { confirmar(this, '¿CAMBIAR EL QR?', function() { accion('POST', { nuevo: true }); }); };
+      $('shareClose').onclick = cerrar;
+      $('share').addEventListener('keydown', function(e) { if (e.key === 'Escape') cerrar(); });
+      $('shareUrl').onclick = function() {
+        if (!enlace) return;
+        var el = this, t = urlDe(enlace);
+        (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function() {
+          el.dataset.aviso = '1'; el.textContent = '✓ Enlace copiado';
+          setTimeout(function() { delete el.dataset.aviso; pintar(); }, 1500);
+        }).catch(function() { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+      };
+      $('shareSend').onclick = function() {
+        if (!enlace) return;
+        var t = urlDe(enlace);
+        if (navigator.share) navigator.share({ title: 'DragMoto en vivo', text: 'Mira mi moto en vivo', url: t }).catch(function() {});
+        else $('shareUrl').click();
+      };
+      refrescar();
+      clearInterval(tic);
+      tic = setInterval(function() { if (enlace) pintar(); }, 1000);
+      // cuántos miran y cambios hechos por el admin: cada 30 s (cada 5 s con el diálogo abierto)
+      setInterval(function() { if (enlace && !sondeo) refrescar(); }, 30000);
+    },
+    abrir: function() {
+      $('share').classList.add('show');
+      $('shareErr').textContent = '';
+      pintar();
+      refrescar();
+      clearInterval(sondeo);
+      sondeo = setInterval(refrescar, 5000);
+      setTimeout(function() { (enlace ? $('shareUrl') : $('shareCreate')).focus(); }, 50);
     }
   };
 })();
@@ -1763,8 +1974,111 @@ app.controller('HistCtrl', function($scope, $timeout, $document, Api, Sock, Tiem
   };
 
   function limpiarTrazado() {
+    if (Repro) { Repro.destroy(); Repro = null; }
     if (runChart) { runChart.destroy(); runChart = null; }
     if (runMap) { runMap.remove(); runMap = null; }
+    if (document.fullscreenElement && document.fullscreenElement.id === 'runFull') document.exitFullscreen().catch(function() {});
+  }
+
+  var Repro = null;
+  var zonaVel = function(v) { return v < 60 ? '#19e68c' : v < 100 ? '#ffb020' : v < 160 ? '#ff3b5c' : '#ff1744'; };
+
+  /* valor interpolado de un canal del trazado en el instante tc (null si no hay dato) */
+  function valorEn(tr, arr, tc) {
+    if (!arr) return null;
+    var t = tr.t, lo = 0, hi = t.length - 1;
+    if (tc <= t[0]) return arr[0];
+    if (tc >= t[hi]) return arr[hi];
+    while (hi - lo > 1) { var m = (lo + hi) >> 1; if (t[m] <= tc) lo = m; else hi = m; }
+    var a = arr[lo], b = arr[hi];
+    if (a == null || b == null) return a != null ? a : b;
+    return t[hi] === t[lo] ? a : a + (b - a) * (tc - t[lo]) / (t[hi] - t[lo]);
+  }
+
+  /* Reproducción: Play/Pausa, barra, velocidad e indicadores que siguen al cursor */
+  function crearReproduccion(tr, alCursor) {
+    var $e = function(id) { return document.getElementById(id); };
+    var t0 = tr.t[0], t1 = tr.t[tr.t.length - 1], dur = Math.max(t1 - t0, 0.1);
+    var pos = t0, playing = false, raf = 0, ancla = 0, anclaPos = t0;   // reloj real: no depende de cuántos cuadros dibuje el navegador
+    var num = function(v, d) { return v.toFixed(d).replace('.', ','); };
+    var max = function(arr) { var m = null; (arr || []).forEach(function(v) { if (v != null && (m === null || v > m)) m = v; }); return m; };
+    var defs = [
+      { id: 'time', label: 'Tiempo', unit: 's', c: '#ffe14d', d: 2, arr: null, max: t1 },
+      { id: 'speed', label: 'Velocidad', unit: 'km/h', c: '#ff3b5c', d: 1, arr: tr.speed, max: max(tr.speed) },
+      { id: 'dist', label: 'Distancia', unit: 'm', c: '#19e68c', d: 0, arr: tr.dist, max: max(tr.dist) },
+      { id: 'g', label: 'G long.', unit: 'G', c: '#2bb8ff', d: 2, arr: tr.g, max: max(tr.g) },
+      { id: 'rpm', label: 'RPM', unit: 'rpm', c: '#ff7a1a', d: 0, arr: tr.rpm, max: max(tr.rpm) }
+    ].filter(function(g) { return g.id === 'time' || (g.arr && g.max !== null); });
+    var box = $e('runGauges'); box.innerHTML = '';
+    defs.forEach(function(g) {
+      var el = document.createElement('div'); el.className = 'rp-g'; el.style.setProperty('--c', g.c);
+      el.innerHTML = '<span class="label"></span><span class="num"></span><span class="bar"><i></i></span><span class="mx"></span>';
+      el.querySelector('.label').textContent = g.label;
+      el.querySelector('.mx').textContent = 'máx ' + (g.id === 'time' ? num(t1, 2) : g.d ? num(g.max, g.d) : Math.round(g.max).toLocaleString('es-CO')) + ' ' + g.unit;
+      g.numEl = el.querySelector('.num'); g.barEl = el.querySelector('.bar i'); g.numEl.style.color = g.c;
+      box.appendChild(el);
+    });
+    function indicadores(tc) {
+      defs.forEach(function(g) {
+        var v = g.id === 'time' ? tc : valorEn(tr, g.arr, tc);
+        if (v == null) { g.numEl.textContent = '—'; g.barEl.style.width = '0'; return; }
+        g.numEl.textContent = (g.d ? num(v, g.d) : Math.round(v).toLocaleString('es-CO')) + ' ' + g.unit;
+        var f = g.id === 'time' ? (tc - t0) / dur : (g.max > 0 ? v / g.max : 0);
+        g.barEl.style.width = (Math.min(Math.max(f, 0), 1) * 100).toFixed(1) + '%';
+        if (g.id === 'speed') g.barEl.style.background = zonaVel(v);
+      });
+    }
+    function barra() {
+      $e('rpBar').value = Math.round((pos - t0) / dur * 1000);
+      $e('rpTime').innerHTML = '<b>' + num(pos, 2) + '</b> / ' + num(t1, 2) + ' s';
+    }
+    function setPlaying(on) {
+      playing = on;
+      $e('rpPlay').setAttribute('aria-pressed', String(on));
+      $e('rpPlay').setAttribute('aria-label', on ? 'Pausar' : 'Reproducir la carrera');
+      $e('rpPlayIco').setAttribute('d', on ? 'M4 2.5h3v11H4zM9 2.5h3v11H9z' : 'M4 2.5v11l9-5.5z');
+      cancelAnimationFrame(raf);
+      if (on) { anclar(); raf = requestAnimationFrame(paso); }
+    }
+    function ir(t, desdeGrafica) {
+      pos = Math.min(Math.max(t, t0), t1);
+      barra(); indicadores(pos);
+      if (!desdeGrafica && runChart) runChart.setCursor(pos);
+      alCursor(pos);
+    }
+    function anclar() { ancla = performance.now(); anclaPos = pos; }
+    function paso(now) {
+      ir(anclaPos + Math.max(0, now - ancla) / 1000 * parseFloat($e('rpSpeed').value || '1'));
+      if (pos >= t1) { setPlaying(false); return; }
+      raf = requestAnimationFrame(paso);
+    }
+    $e('rpPlay').onclick = function() {
+      if (!playing && pos >= t1 - 0.01) ir(t0);
+      setPlaying(!playing);
+    };
+    $e('rpStop').onclick = function() { setPlaying(false); ir(t0); };
+    $e('rpBar').oninput = function() { ir(t0 + dur * this.value / 1000); anclar(); };
+    $e('rpSpeed').onchange = anclar;
+    $e('rpFull').onclick = function() {
+      var el = $e('runFull');
+      if (document.fullscreenElement) document.exitFullscreen().catch(function() {});
+      else if (el.requestFullscreen) el.requestFullscreen().catch(function() {});
+    };
+    function alCambiarPantalla() {
+      setTimeout(function() { if (runMap) runMap.invalidateSize(); if (runChart) runChart.redraw(); }, 120);
+    }
+    document.addEventListener('fullscreenchange', alCambiarPantalla);
+    $e('rpFull').hidden = !document.fullscreenEnabled;
+    setPlaying(false); ir(t0);
+    return {
+      /** el cursor se movió sobre la gráfica (el usuario o la reproducción) */
+      cursor: function(tc) { if (!playing && tc !== null && Math.abs(tc - pos) > 1e-6) { pos = Math.min(Math.max(tc, t0), t1); barra(); indicadores(pos); } },
+      /** el usuario tocó la gráfica o el mapa: pausa */
+      pausar: function() { if (playing) setPlaying(false); },
+      ir: function(t) { ir(t); },
+      pos: function() { return pos; },
+      destroy: function() { cancelAnimationFrame(raf); document.removeEventListener('fullscreenchange', alCambiarPantalla); }
+    };
   }
 
   /* gráfica multicanal y mapa del recorrido, unidos por el cursor */
@@ -1784,13 +2098,22 @@ app.controller('HistCtrl', function($scope, $timeout, $document, Api, Sock, Tiem
       var f = t[b] === t[a] ? 0 : (tc - t[a]) / (t[b] - t[a]);
       return [tr.lat[a] + (tr.lat[b] - tr.lat[a]) * f, tr.lon[a] + (tr.lon[b] - tr.lon[a]) * f];
     }
+    function moverMarcador(tc) {
+      if (!marcador) return;
+      var p = tc === null ? null : posicion(tc);
+      if (p) {
+        marcador.setLatLng(p); marcador.setStyle({ opacity: 1, fillOpacity: 1 });
+        // durante la reproducción el mapa sigue a la moto si se sale de la vista
+        if (runMap && !runMap.getBounds().pad(-0.15).contains(p)) runMap.panTo(p, { animate: false });
+      } else marcador.setStyle({ opacity: 0, fillOpacity: 0 });
+    }
     runChart = TeleChart.create(canvas, document.getElementById('runChips'), {
       onLanes: function(n) { wrap.style.setProperty('--lanes', n); },
+      onPointer: function() { if (Repro) Repro.pausar(); },
       onCursor: function(tc) {
-        if (!marcador) return;
-        var p = tc === null ? null : posicion(tc);
-        if (p) { marcador.setLatLng(p); marcador.setStyle({ opacity: 1, fillOpacity: 1 }); }
-        else marcador.setStyle({ opacity: 0, fillOpacity: 0 });
+        if (Repro) Repro.cursor(tc);
+        // sin cursor sobre la gráfica, el marcador queda en el momento de la reproducción
+        moverMarcador(tc === null && Repro ? Repro.pos() : tc);
       }
     });
     function serie(arr, factor) {
@@ -1812,16 +2135,56 @@ app.controller('HistCtrl', function($scope, $timeout, $document, Api, Sock, Tiem
       runChart.addMarker(m.t, m.label, c);
     });
 
-    // Mapa con el recorrido (OpenStreetMap, colores oscuros)
+    // Mapa con el recorrido coloreado por velocidad; capas Oscuro / Calles / Satélite
     if (tr.lat && tr.lon && typeof L !== 'undefined') {
-      var ruta = [];
-      for (var i = 0; i < tr.lat.length; i++) if (tr.lat[i] != null && tr.lon[i] != null) ruta.push([tr.lat[i], tr.lon[i]]);
+      var ruta = [], idx = [];
+      for (var i = 0; i < tr.lat.length; i++) if (tr.lat[i] != null && tr.lon[i] != null) { ruta.push([tr.lat[i], tr.lon[i]]); idx.push(i); }
       if (ruta.length >= 2) {
         runMap = L.map('runMap', { zoomControl: true, attributionControl: true });
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19, attribution: '&copy; OpenStreetMap'
-        }).addTo(runMap);
-        var linea = L.polyline(ruta, { color: '#ff3b5c', weight: 4, opacity: .95 }).addTo(runMap);
+        runMap.fitBounds(L.latLngBounds(ruta), { padding: [24, 24], animate: false });   // vista antes de dibujar
+        var osm = function() { return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }); };
+        var capas = {
+          'Oscuro': osm(),
+          'Calles': osm(),
+          'Satélite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imágenes &copy; Esri' })
+        };
+        var guardada = 'Oscuro';
+        try { guardada = localStorage.getItem('dm_capa_mapa') || 'Oscuro'; } catch (_) {}
+        if (!capas[guardada]) guardada = 'Oscuro';
+        var ponerCapa = function(nombre) {
+          runMap.getContainer().classList.toggle('capa-clara', nombre !== 'Oscuro');
+          try { localStorage.setItem('dm_capa_mapa', nombre); } catch (_) {}
+        };
+        capas[guardada].addTo(runMap); ponerCapa(guardada);
+        L.control.layers(capas, null, { position: 'topright' }).addTo(runMap);
+        runMap.on('baselayerchange', function(e) { ponerCapa(e.name); });
+        // tramos del color de su velocidad (los seguidos del mismo color van juntos)
+        var tramo = [ruta[0]], color = zonaVel(tr.speed ? (tr.speed[idx[0]] || 0) : 0);
+        for (var k = 1; k < ruta.length; k++) {
+          var c = zonaVel(tr.speed ? (tr.speed[idx[k]] || 0) : 0);
+          tramo.push(ruta[k]);
+          if (c !== color || k === ruta.length - 1) {
+            L.polyline(tramo, { color: color, weight: 5, opacity: .95 }).addTo(runMap);
+            tramo = [ruta[k]]; color = c;
+          }
+        }
+        var linea = L.polyline(ruta, { opacity: 0, weight: 18 }).addTo(runMap);   // invisible: área para tocar
+        // tocar el recorrido lleva la gráfica a ese punto
+        linea.on('click', function(e) {
+          var best = 0, bd = Infinity;
+          for (var q = 0; q < ruta.length; q++) {
+            var d = Math.pow(ruta[q][0] - e.latlng.lat, 2) + Math.pow(ruta[q][1] - e.latlng.lng, 2);
+            if (d < bd) { bd = d; best = q; }
+          }
+          if (Repro) { Repro.pausar(); Repro.ir(tr.t[idx[best]]); }
+        });
+        var leyenda = L.control({ position: 'bottomleft' });
+        leyenda.onAdd = function() {
+          var d = L.DomUtil.create('div', 'map-legend');
+          d.innerHTML = 'km/h<span class="grad"></span><span class="ticks"><span>0</span><span>60</span><span>100</span><span>160</span></span>';
+          return d;
+        };
+        leyenda.addTo(runMap);
         L.circleMarker(ruta[0], { radius: 6, color: '#19e68c', fillColor: '#19e68c', fillOpacity: 1, weight: 2 }).bindTooltip('Salida').addTo(runMap);
         L.circleMarker(ruta[ruta.length - 1], { radius: 6, color: '#ff3b5c', fillColor: '#ff3b5c', fillOpacity: 1, weight: 2 }).bindTooltip('Final').addTo(runMap);
         marcador = L.circleMarker(ruta[0], { radius: 7, color: '#fff', weight: 2, fillColor: '#ff7a1a', fillOpacity: 0, opacity: 0 }).addTo(runMap);
@@ -1829,6 +2192,7 @@ app.controller('HistCtrl', function($scope, $timeout, $document, Api, Sock, Tiem
         setTimeout(function() { if (runMap) { runMap.invalidateSize(); runMap.fitBounds(linea.getBounds(), { padding: [24, 24] }); } }, 250);
       }
     }
+    if (tr.t && tr.t.length >= 2) Repro = crearReproduccion(tr, moverMarcador);
   }
 
   $scope.cerrarModal = function() {
@@ -1926,7 +2290,7 @@ app.controller('HistCtrl', function($scope, $timeout, $document, Api, Sock, Tiem
     });
   };
   function pedirEntrada() { $('auth').classList.add('show'); setTimeout(function() { $('authEmail').focus(); }, 50); }
-  function arrancar() { angular.bootstrap(document, ['telemetriaApp']); }
+  function arrancar() { angular.bootstrap(document, ['telemetriaApp']); if (Auth.token) Compartir.init(); }
   // Cuenta que todavía no puede usar la página: aviso con su estado
   function sinAcceso(u) {
     var t = { pendiente: ['CUENTA EN ESPERA', 'El administrador debe aprobar tu cuenta antes de que puedas usar DragMoto. Vuelve a revisar en un rato.', '…', false],
